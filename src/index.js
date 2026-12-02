@@ -46,7 +46,8 @@ export default {
       if (path === '/') return html(HOME_PAGE);
       const ph = await photosRoute(request, env, path, url);
       if (ph) return ph;
-      if (path === '/app') return html(APP_HTML);
+      if (path === '/app') return html(APP_HTML.split('__APPVER__').join(APP_VER));
+      if (path === '/api/ver') return new Response(APP_VER, { headers: { 'content-type': 'text/plain', 'cache-control': 'no-store' } });
       if (path.startsWith('/cal/') && CAL[path.slice(5)]) {
         return new Response(icsFile(path.slice(5), url.origin), { headers: { 'content-type': 'text/calendar; charset=utf-8',
           'content-disposition': 'attachment; filename="' + path.slice(5) + '"', 'cache-control': 'no-store' } });
@@ -140,6 +141,9 @@ async function invoiceApi(request, env, id, url) {
   if (request.method === 'DELETE') { await env.PHOTOS.delete(key); return json({ ok: true }); }
   return json({ error: 'לא נתמך' }, 405);
 }
+
+// גרסת דף ההתארגנות: כשעולה גרסה חדשה, דף פתוח מתרענן לבד
+const APP_VER = (() => { let h = 2166136261; for (let i = 0; i < APP_HTML.length; i++) { h ^= APP_HTML.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); })();
 
 async function plannerDoc(env, col, id) {
   const r = await env.DB.prepare('SELECT data FROM docs WHERE col = ? AND id = ? AND deleted = 0').bind(col, id).first();
