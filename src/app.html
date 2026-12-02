@@ -234,6 +234,10 @@ select.evpick.need{border-color:#d0475f;box-shadow:0 0 0 3px #f6d5dc}
 .xtable tr.editing{box-shadow:0 0 0 2px var(--ink),0 2px 10px rgba(30,30,20,.08)}
 .btn.sm{padding:6px 14px;font-size:14px}
 .actc2 > *{margin-inline-start:8px}
+.invpick{border:1px dashed #C9C2B3;background:transparent;border-radius:12px;padding:8px 14px;font:inherit;font-size:14px;color:var(--muted);cursor:pointer;white-space:nowrap}
+.invpick.on{border-style:solid;color:var(--ink);background:var(--yellow)}
+.invlink{font-size:12.5px;color:var(--ink);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.invst{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .restbox{padding:12px;background:#fbe3ea;border-radius:12px;font-size:14px;color:#6d2a40;display:flex;flex-direction:column;gap:10px}.restbox .fld{color:#6d2a40}.restrow{justify-content:space-between}
 .paidtxt{font-size:15px}.paidtxt.zero{color:var(--muted)}.p2note{display:block;font-size:12px;color:var(--muted);margin-top:2px}
 .editform{display:flex;flex-direction:column;gap:12px;padding:4px 2px}
@@ -534,6 +538,17 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
     else notice('השמירה לא הצליחה. בדקו את החיבור ונסו שוב.');
   }
   function upd(col,id,data){if(!guard())return;data.updatedBy=S.me||'';db.collection(col).doc(id).update(data).catch(onErr);}
+  // חשבוניות (לא חובה) — רק באתר עצמו, לא בתצוגה של Claude
+  function invOn(){return WEB&&!!S.famKey;}
+  function invId(){var a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789',b=new Uint8Array(16),s='';crypto.getRandomValues(b);for(var i=0;i<16;i++)s+=a[b[i]%a.length];return s;}
+  function invUpload(file){
+    if(file.size>15*1048576)return Promise.reject(new Error('הקובץ גדול מדי (עד 15MB)'));
+    var type=file.type||(/\.pdf$/i.test(file.name)?'application/pdf':'image/jpeg'),id=invId();
+    return fetch('/api/invoice/'+id,{method:'PUT',headers:{'content-type':type,'x-family-key':S.famKey,'x-file-name':encodeURIComponent(file.name||'invoice')},body:file})
+      .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'ההעלאה נכשלה');return {id:id,url:j.url,name:j.name,type:j.type,size:j.size,at:Date.now()};});});
+  }
+  function invDelete(inv){if(inv&&inv.id)fetch('/api/invoice/'+inv.id,{method:'DELETE',headers:{'x-family-key':S.famKey}}).catch(function(){});}
+  function invPicker(label){var f=el('input',{type:'file',accept:'image/*,application/pdf',hidden:true,'aria-label':label||'חשבונית'});return f;}
   function add(col,data,logText){if(!guard())return;data.createdAt=Date.now();data.createdBy=S.me||'';setTimeout(function(){db.collection(col).add(data).catch(onErr);if(logText)act(logText);},0);}
   function del(col,id,logText){if(!guard())return;db.collection(col).doc(id).delete().catch(onErr);if(logText)act(logText);}
   function saveSettings(patch){if(!guard())return;var s=Object.assign({},S.settings,patch);S.settings=s;db.doc('planner/settings').set(s).catch(onErr);}
@@ -751,16 +766,24 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
     var pd=selectIn('לא שולם',['לא שולם','שולמה מקדמה','שולם במלואו'],null,'סטטוס תשלום');
     var dp=el('input',{class:'in',placeholder:'כמה שולם במקדמה','aria-label':'סכום המקדמה',inputmode:'decimal',style:'width:150px',disabled:!S.canWrite});dp.hidden=true;
     var pb=selectIn('',['','משפחת הכלה','משפחת החתן'],null,'מי שילם');
+    var xf=invPicker('חשבונית'),xfb=el('button',{class:'invpick',type:'button',text:'+ חשבונית (לא חובה)',onclick:function(){xf.click();}});
+    xf.addEventListener('change',function(){var f=xf.files&&xf.files[0];xfb.textContent=f?('חשבונית: '+f.name):'+ חשבונית (לא חובה)';xfb.classList.toggle('on',!!f);});
+    if(!invOn())xfb.hidden=true;
     pd.addEventListener('change',function(){dp.hidden=pd.value!=='שולמה מקדמה';if(!dp.hidden)dp.focus();});
     var goAdd=function(){var n=nm.value.trim(),a=num(am.value);if(!n||!a){(n?am:nm).focus();return;}
       if(!xe.value){xe.classList.add('need');xe.focus();return;}
       var ps=pd.value,pv=ps==='שולם במלואו'?a:ps==='שולמה מקדמה'?Math.min(a,num(dp.value)):0;
       if(ps==='שולמה מקדמה'&&!pv){dp.focus();return;}
-      add('expenses',{name:n,amount:a,cat:'אחר',split:'חצי-חצי',event:xe.value,paid:pv,dep:ps==='שולמה מקדמה',paidBy:pb.value},S.me+' '+verb(S.me,'הוסיף','הוסיפה')+' הוצאה: '+n+' ('+money(a)+')');
-      nm.value='';am.value='';dp.value='';xe.value='';pd.value='לא שולם';dp.hidden=true;pb.value='';nm.focus();};
+      var doc={name:n,amount:a,cat:'אחר',split:'חצי-חצי',event:xe.value,paid:pv,dep:ps==='שולמה מקדמה',paidBy:pb.value},log=S.me+' '+verb(S.me,'הוסיף','הוסיפה')+' הוצאה: '+n+' ('+money(a)+')';
+      var file=xf.files&&xf.files[0];
+      var reset=function(){nm.value='';am.value='';dp.value='';xe.value='';pd.value='לא שולם';dp.hidden=true;pb.value='';xf.value='';xfb.textContent='+ חשבונית (לא חובה)';xfb.classList.remove('on');xfb.disabled=false;nm.focus();};
+      if(file&&invOn()){xfb.disabled=true;xfb.textContent='מעלה חשבונית…';
+        invUpload(file).then(function(inv){doc.invoice=inv;add('expenses',doc,log);reset();}).catch(function(e){xfb.disabled=false;xfb.textContent='+ חשבונית (לא חובה)';notice((e&&e.message)||'ההעלאה נכשלה');});
+        return;}
+      add('expenses',doc,log);reset();};
     nm.addEventListener('keydown',function(e){if(e.key==='Enter')goAdd();});am.addEventListener('keydown',function(e){if(e.key==='Enter')goAdd();});
     v.appendChild(el('section',{class:'panel addexp'},[el('h2',{text:'הוספת הוצאה'}),
-      el('div',{class:'addbar',style:'margin-top:12px;background:transparent;padding:0'},[nm,am,dp,xe,pb,pd,el('button',{class:'btn',type:'button',text:'הוספה',onclick:goAdd,disabled:!S.canWrite})])]));
+      el('div',{class:'addbar',style:'margin-top:12px;background:transparent;padding:0'},[nm,am,dp,xe,pb,pd,xfb,xf,el('button',{class:'btn',type:'button',text:'הוספה',onclick:goAdd,disabled:!S.canWrite})])]));
     // summary
     v.appendChild(el('div',{class:'pcards'},[
       el('div',{class:'pcard static'},[el('span',{class:'pl',text:'סך ההוצאות'}),el('div',{class:'pbig'},[el('b',{text:money(total)})]),el('small',{text:items.length+' הוצאות, מתחלקות חצי-חצי'})]),
@@ -823,22 +846,31 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
           upd(col,it.id,d3);act(S.me+' '+verb(S.me,'עדכן','עדכנה')+' הוצאה: '+n);close();};
         [en,ea,ep,e2].forEach(function(f){f.addEventListener('keydown',function(e){if(e.key==='Enter')save();if(e.key==='Escape')close();});});
         if(!dr.focused){dr.focused=1;var ff=S.depFocus===it.id?ep:en;S.depFocus=null;setTimeout(function(){ff.focus();},0);}
-        var rm=delBtn(function(){S.editExp=null;S.editDraft=null;del(col,it.id,S.me+' '+verb(S.me,'מחק','מחקה')+' הוצאה: '+it.name);});
+        var rm=delBtn(function(){S.editExp=null;S.editDraft=null;if(D.invoice)invDelete(D.invoice);del(col,it.id,S.me+' '+verb(S.me,'מחק','מחקה')+' הוצאה: '+it.name);});
         return el('tr',{class:'editing'},[el('td',{colspan:'6'},[el('div',{class:'editform'},[
           el('div',{class:'efrow'},[fld0('על מה',en),fld0('לאיזה אירוע',ee)]),
           el('div',{class:'efrow'},[fld0('סכום כולל',ea),fld0('מקדמה / מה ששולם',ep),fld0('מי שילם',ew)]),
           restBox,
           it.src==='vendor'?el('small',{class:'ghint',text:'מחיקה תמחק את ההוצאה הזו.'}):null,
+          invOn()?(function(){var cur=D.invoice,ef=invPicker('חשבונית'),st=el('span',{class:'invst'});
+            var paint=function(){st.innerHTML='';var c=D.invoice;
+              if(c){st.appendChild(el('a',{class:'invlink',href:c.url,target:'_blank',rel:'noopener',text:'חשבונית: '+(c.name||'קובץ')}));
+                st.appendChild(el('button',{class:'linkbtn',type:'button',text:'החלפה',onclick:function(){ef.click();}}));
+                st.appendChild(el('button',{class:'linkbtn',type:'button',text:'הסרה',onclick:function(){if(!confirm('להסיר את החשבונית?'))return;invDelete(c);D.invoice=null;upd(col,it.id,{invoice:null});paint();}}));}
+              else st.appendChild(el('button',{class:'invpick',type:'button',text:'+ העלאת חשבונית (לא חובה)',onclick:function(){ef.click();}}));};
+            ef.addEventListener('change',function(){var f=ef.files&&ef.files[0];if(!f)return;st.innerHTML='';st.appendChild(el('span',{class:'rsvpnote',text:'מעלה…'}));
+              invUpload(f).then(function(inv){var old=D.invoice;D.invoice=inv;upd(col,it.id,{invoice:inv});if(old)invDelete(old);paint();}).catch(function(e){notice((e&&e.message)||'ההעלאה נכשלה');paint();});});
+            paint();return el('div',{class:'efrow invrow'},[st,ef]);})():null,
           el('div',{class:'efact'},[rm,el('span',{style:'flex:1'}),el('button',{class:'linkbtn',type:'button',text:'ביטול',onclick:close}),el('button',{class:'btn sm',type:'button',text:'שמירה',onclick:save})])
         ])])]);
       }
       return el('tr',{},[
-        el('td',{},[el('div',{class:'xname'},[el('b',{text:it.name}),evp]),it.src==='vendor'&&it.cat&&it.cat!=='אחר'?el('small',{text:it.cat}):null]),
+        el('td',{},[el('div',{class:'xname'},[el('b',{text:it.name}),evp,docOf(it).invoice&&invOn()?el('a',{class:'invlink',href:docOf(it).invoice.url,target:'_blank',rel:'noopener',title:'צפייה בחשבונית',text:'חשבונית'}):null]),it.src==='vendor'&&it.cat&&it.cat!=='אחר'?el('small',{text:it.cat}):null]),
         el('td',{class:'n'},[el('b',{text:money(it.amount)})]),
         el('td',{class:'n'},[pIn]),
         el('td',{},[selectIn(docOf(it).paidBy||'',['','משפחת הכלה','משפחת החתן'],function(x){upd(col,it.id,{paidBy:x});},'מי שילם','flat whopaid'),num(docOf(it).paid2)?el('small',{class:'p2note',text:'יתרה '+money(num(docOf(it).paid2))+': '+(docOf(it).paidBy2||'לא סומן')}):null]),
         el('td',{},[stSel]),
-        el('td',{class:'actc2'},[el('button',{class:'linkbtn',type:'button',text:'עריכה',disabled:!S.canWrite,onclick:function(){S.editExp=it.key;render();}}),delBtn(function(){del(col,it.id,S.me+' '+verb(S.me,'מחק','מחקה')+' הוצאה: '+it.name);})])
+        el('td',{class:'actc2'},[el('button',{class:'linkbtn',type:'button',text:'עריכה',disabled:!S.canWrite,onclick:function(){S.editExp=it.key;render();}}),delBtn(function(){if(docOf(it).invoice)invDelete(docOf(it).invoice);del(col,it.id,S.me+' '+verb(S.me,'מחק','מחקה')+' הוצאה: '+it.name);})])
       ]);
     });
     v.appendChild(el('section',{class:'panel'},[

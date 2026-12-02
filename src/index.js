@@ -68,6 +68,10 @@ export default {
       if (path === '/invite.jpg') return inviteImage(env);
       if (path === '/api/wa/status') return waStatus(request, env);
       if (path === '/api/wa/send' && request.method === 'POST') return waSend(request, env, url.origin);
+      {
+        const im = path.match(/^\/api\/invoice\/([A-Za-z0-9_-]{8,40})$/);
+        if (im) return invoiceApi(request, env, im[1], url);
+      }
       if (path.startsWith('/api/db')) return dbApi(request, env, path);
       if (path === '/admin') return html(ADMIN_PAGE);
       if (path === '/api/admin' && request.method === 'GET') return adminList(request, env);
@@ -101,6 +105,40 @@ async function ensureCore(env) {
       .bind(JSON.stringify({ title: 'החתונה של רבקה ומענדי', date: '2026-12-29' }), Date.now()),
   ]);
   coreReady = true;
+}
+
+// חשבוניות להוצאות (לא חובה): הקובץ נשמר באחסון התמונות תחת invoices/
+const INVOICE_MAX = 15 * 1024 * 1024;
+async function invoiceSig(env, id) {
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('invoice:' + (env.FAMILY_KEY || '')), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const s = new Uint8Array(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(id)));
+  return btoa(String.fromCharCode(...s.slice(0, 18))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+async function invoiceApi(request, env, id, url) {
+  if (!env.PHOTOS) return json({ error: 'אחסון הקבצים לא מוגדר' }, 503);
+  const key = 'invoices/' + id;
+  if (request.method === 'GET') {
+    if (!env.FAMILY_KEY || url.searchParams.get('s') !== (await invoiceSig(env, id))) return json({ error: 'אין גישה' }, 403);
+    const obj = await env.PHOTOS.get(key);
+    if (!obj) return notFound();
+    const name = (obj.customMetadata && obj.customMetadata.name) || 'invoice';
+    return new Response(obj.body, { headers: { 'content-type': (obj.httpMetadata && obj.httpMetadata.contentType) || 'application/octet-stream',
+      'content-disposition': "inline; filename*=UTF-8''" + encodeURIComponent(name), 'cache-control': 'private, max-age=3600', 'x-content-type-options': 'nosniff' } });
+  }
+  if (!(await familyOk(request, env))) return json({ error: 'סיסמה שגויה' }, 401);
+  if (request.method === 'PUT') {
+    const len = Number(request.headers.get('content-length') || 0);
+    if (!len || len > INVOICE_MAX) return json({ error: 'הקובץ גדול מדי (עד 15MB)' }, 413);
+    let type = (request.headers.get('content-type') || '').toLowerCase();
+    if (!/^(image\/(jpeg|png|webp|heic|heif|gif)|application\/pdf)$/.test(type)) return json({ error: 'אפשר להעלות תמונה או PDF' }, 415);
+    let name = '';
+    try { name = decodeURIComponent(request.headers.get('x-file-name') || ''); } catch {}
+    name = name.replace(/[\\/\r\n"]/g, '').slice(0, 120) || 'invoice';
+    await env.PHOTOS.put(key, request.body, { httpMetadata: { contentType: type }, customMetadata: { name } });
+    return json({ ok: true, url: '/api/invoice/' + id + '?s=' + (await invoiceSig(env, id)), name, type, size: len });
+  }
+  if (request.method === 'DELETE') { await env.PHOTOS.delete(key); return json({ ok: true }); }
+  return json({ error: 'לא נתמך' }, 405);
 }
 
 async function plannerDoc(env, col, id) {
