@@ -43,10 +43,13 @@ h1,h2,h3,.date,.dname,.tcard h3,.hi,.done h3,.yechi,.parents2 b,.clock b,.tcard 
 .families{margin:clamp(14px,3.4vw,26px) 0 0;font-family:var(--head);font-size:clamp(20px,5.2vw,34px);font-weight:500;letter-spacing:.08em;color:#fff;text-shadow:0 1px 1px rgba(80,60,46,.55),0 4px 16px rgba(80,60,46,.3)}
 .kicker{margin:0;font-size:clamp(16px,4.2vw,24px);letter-spacing:.04em;color:var(--ink);font-weight:500}
 .names{display:block;width:clamp(280px,86vw,900px);height:auto;margin-top:clamp(6px,1.4vw,14px);filter:drop-shadow(0 1px 1px rgba(80,60,46,.55)) drop-shadow(0 4px 16px rgba(80,60,46,.3))}
-.date{margin:0;font-size:clamp(26px,7vw,64px);font-weight:600;line-height:1.15;color:var(--ink-deep)}
-.greg{margin:clamp(2px,.6vw,8px) 0 0;font-size:clamp(17px,4.4vw,30px);font-weight:300;letter-spacing:.32em;color:var(--ink)}
+.date{margin:0;font-size:clamp(22px,6vw,54px);font-weight:600;line-height:1.15;color:var(--ink-deep)}
+.greg{margin:clamp(2px,.6vw,8px) 0 0;font-size:clamp(15px,3.8vw,26px);font-weight:300;letter-spacing:.32em;color:var(--ink)}
 
 /* countdown band */
+.herocta{display:inline-flex;align-items:center;justify-content:center;min-height:50px;margin-top:clamp(16px,3.4vh,30px);padding:0 clamp(26px,7vw,40px);border-radius:999px;background:var(--ink);color:var(--paper);text-decoration:none;font-size:clamp(16px,4.2vw,20px);font-weight:600;letter-spacing:.04em;box-shadow:0 10px 24px -12px rgba(44,31,22,.6);transition:transform .2s,box-shadow .2s}
+.herocta:hover{transform:translateY(-2px)}.herocta:active{transform:scale(.97)}
+#rsvp{scroll-margin-top:12px}
 .band{position:relative;background:var(--ink);color:#F5EDE3;padding:clamp(22px,5vw,40px) 5vw clamp(24px,5vw,40px);margin-top:clamp(16px,2.6vw,30px)}
 .band .lbl{margin:0;font-size:clamp(13px,3.2vw,18px);letter-spacing:.4em;font-weight:500;opacity:.9}
 .clock{display:flex;justify-content:center;gap:clamp(14px,5vw,56px);direction:ltr;margin-top:clamp(6px,1.6vw,14px)}
@@ -184,8 +187,9 @@ textarea{width:100%;font-size:17px;border:1px solid var(--line);border-radius:14
   .hero-top .who{margin-bottom:5vh}
   .quote{width:min(26vw,34vh)}
   .names{width:min(64vw,86vh)}
-  .date{font-size:min(5.6vw,6vh)}
-  .greg{font-size:min(2.8vw,3vh)}
+  .date{font-size:min(4.6vw,5vh)}
+  .greg{font-size:min(2.4vw,2.6vh)}
+  .herocta{min-height:min(6vh,54px);margin-top:2.4vh}
   .clock b{font-size:min(8vw,9vh)}
   .band{padding-top:2.4vh;padding-bottom:2.6vh}
 }
@@ -204,6 +208,7 @@ textarea{width:100%;font-size:17px;border:1px solid var(--line);border-radius:14
     <div class="when-b">
       <p class="date">יום שלישי, י״ט טבת ה׳תשפ״ז</p>
       <p class="greg">29.12.2026</p>
+      <a class="herocta" href="#rsvp">לאישור הגעה</a>
     </div>
   </div>
   <div class="band" role="timer" aria-label="ספירה לאחור לחתונה">
@@ -272,7 +277,7 @@ textarea{width:100%;font-size:17px;border:1px solid var(--line);border-radius:14
   <p class="parents2 rv">נשמח לראותכם בחתונת ילדינו<b>מרדכי וחנה נמירובסקי</b><b>דורון ודיאמנט ברגר</b></p>
 </section>
 
-<section class="rsvp" aria-labelledby="hi">
+<section class="rsvp" id="rsvp" aria-labelledby="hi">
   <div class="ticket rv"><div class="card">
     <div id="form">
       <h2 class="hi" id="hi">אישור הגעה</h2>
