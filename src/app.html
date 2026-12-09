@@ -1196,7 +1196,6 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
     var bar=el('div',{},[
       el('div',{class:'catbar'},cats.map(function(c){return chip(c,BASE_CATS.indexOf(c)<0);})),
       el('div',{class:'catadd'},[catIn,el('button',{type:'button',text:'+ הוספה',onclick:addCat,disabled:!S.canWrite})]),
-      el('div',{class:'catbar'},[el('span',{style:'font-size:13px;color:var(--muted);width:100%',text:'צדדים במשפחה:'})].concat(FAM_SUBS.map(function(c){return chip(c,false);}))),
       el('p',{class:'psub',style:'margin:-4px 0 12px',text:'לוחצים על שם כדי לשנות אותו.'})]);
     var list=el('div'),L0=[],L1=[];
     var shown=G.slice().sort(function(a,b){var ua=isUnset(a),ub=isUnset(b);return (ub-ua)||String(a.name||'').localeCompare(String(b.name||''),'he');});
