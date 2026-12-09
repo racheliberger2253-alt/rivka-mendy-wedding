@@ -427,6 +427,8 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
 .acc summary::after{content:'';margin-inline-start:auto;width:9px;height:9px;border-inline-start:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(-45deg);transition:transform .2s}
 .acc[open] summary::after{transform:rotate(135deg)}
 .acc .gcnt{font-size:13px;background:var(--tile);border-radius:999px;padding:2px 9px;font-weight:600}
+.ren{border:none;background:none;font:inherit;color:inherit;padding:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.ren .pen{font-size:12px;color:var(--muted)}
 .prog2{height:8px;border-radius:4px;background:var(--tile);overflow:hidden;margin:4px 0 14px}
 .prog2 i{display:block;height:100%;background:var(--yellow)}
 .hall{display:grid;grid-template-columns:1fr 14px 1fr;gap:0;border:2px solid var(--ink);border-radius:20px;overflow:hidden;background:#FBFBF9}
@@ -1147,6 +1149,9 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
   var BASE_CATS=['משפחה','חברים','חברים משמחים','מכרים','קהילה'];
   var FAM_SUBS=['משפחת הכלה – ארביב','משפחת הכלה – ברגר','משפחת החתן – סודרי','משפחת החתן – נמירובסקי'];
   var CAT_COL=['#AEDCF2','#F6D6A8','#CFE8C6','#E8CDEB','#F5C2C2','#D8D3F2','#F2E6A8','#C8E3E0'];
+  function CL(k){var m=S.settings.catLabels||{};return m[k]||k;}
+  function TL(k){var x=CL(k);return x===k?x.replace('משפחת הכלה – ','').replace('משפחת החתן – ',''):x;}
+  function selK(val,keys,onSave,label){var s=el('select',{class:'in','aria-label':label,disabled:!S.canWrite});keys.forEach(function(k){var o=el('option',{value:k,text:k===''?label+'?':CL(k)});if(k===val)o.selected=true;s.appendChild(o);});s.addEventListener('change',function(){onSave(s.value);});return s;}
   function allCats(){return BASE_CATS.concat((S.settings.gcats||[]).filter(function(c){return BASE_CATS.indexOf(c)<0;}));}
   var FAM_RX=[[/(^|[\s\-־'"])ארביב/,'משפחת הכלה – ארביב'],[/(^|[\s\-־'"])ברגר($|[\s\-־'",.])/,'משפחת הכלה – ברגר'],[/(^|[\s\-־'"])סודרי/,'משפחת החתן – סודרי'],[/(^|[\s\-־'"])נמיר[וא]?[בס]/,'משפחת החתן – נמירובסקי']];
   function autoFam(n){n=String(n||'');for(var i=0;i<FAM_RX.length;i++)if(FAM_RX[i][0].test(n))return FAM_RX[i][1];return '';}
@@ -1173,9 +1178,18 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
     var catIn=el('input',{class:'in',placeholder:'קטגוריה חדשה…','aria-label':'קטגוריה חדשה',style:'width:160px',disabled:!S.canWrite});
     var addCat=function(){var x=catIn.value.trim();if(!x||cats.indexOf(x)>=0){catIn.value='';return;}saveSettings({gcats:(S.settings.gcats||[]).concat([x])});catIn.value='';render();};
     catIn.addEventListener('keydown',function(e){if(e.key==='Enter')addCat();});
-    var bar=el('div',{class:'catbar'},cats.map(function(c){var custom=BASE_CATS.indexOf(c)<0;
-      return el('span',{class:'chip'},[c,custom&&S.canWrite?el('button',{class:'del',type:'button',style:'min-height:26px;min-width:26px;padding:0 4px','aria-label':'הסרת הקטגוריה '+c,text:'×',onclick:function(){saveSettings({gcats:(S.settings.gcats||[]).filter(function(x){return x!==c;})});render();}}):null]);})
-      .concat([catIn,el('button',{class:'btn light',type:'button',text:'+ קטגוריה',onclick:addCat,disabled:!S.canWrite})]));
+    var chip=function(c,custom){
+      if(S.tren===c){var ri=el('input',{class:'in',value:CL(c),'aria-label':'שם חדש ל'+c,style:'width:170px;min-height:36px'}),fin=false;
+        var save=function(){if(fin)return;fin=true;var x=ri.value.trim(),m=Object.assign({},S.settings.catLabels||{});if(!x||x===c)delete m[c];else m[c]=x;S.tren=null;saveSettings({catLabels:m});render();};
+        ri.addEventListener('keydown',function(e){if(e.key==='Enter')save();if(e.key==='Escape'){fin=true;S.tren=null;render();}});ri.addEventListener('blur',save);
+        setTimeout(function(){ri.focus();ri.select();},0);return ri;}
+      return el('span',{class:'chip',style:'display:inline-flex;align-items:center;gap:4px'},[
+        el('button',{type:'button',class:'ren',title:'עריכת השם','aria-label':'עריכת השם '+CL(c),disabled:!S.canWrite,onclick:function(){S.tren=c;render();}},[CL(c),el('span',{class:'pen','aria-hidden':'true',text:'✎'})]),
+        custom&&S.canWrite?el('button',{class:'del',type:'button',style:'min-height:26px;min-width:26px;padding:0 4px','aria-label':'הסרת הקטגוריה '+CL(c),text:'×',onclick:function(){saveSettings({gcats:(S.settings.gcats||[]).filter(function(x){return x!==c;})});render();}}):null]);};
+    var bar=el('div',{},[
+      el('div',{class:'catbar'},cats.map(function(c){return chip(c,BASE_CATS.indexOf(c)<0);}).concat([catIn,el('button',{class:'btn light',type:'button',text:'+ קטגוריה',onclick:addCat,disabled:!S.canWrite})])),
+      el('div',{class:'catbar'},[el('span',{style:'font-size:13px;color:var(--muted)',text:'צדדים במשפחה:'})].concat(FAM_SUBS.map(function(c){return chip(c,false);}))),
+      el('p',{class:'psub',style:'margin:-4px 0 12px',text:'לוחצים על שם כדי לשנות אותו.'})]);
     var list=el('div'),L0=[],L1=[];
     var shown=G.slice().sort(function(a,b){var ua=isUnset(a),ub=isUnset(b);return (ub-ua)||String(a.name||'').localeCompare(String(b.name||''),'he');});
     if(!G.length)list.appendChild(el('p',{class:'empty',text:'עדיין אין מי שאישר הגעה. ברגע שמוזמנים יאשרו, הם יופיעו כאן לסיווג.'}));
@@ -1183,9 +1197,9 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
       var mm=num(g.rsvpMen),ww=num(g.rsvpWomen);
       var info=(g.side||'')+(mm||ww?' · גברים '+mm+' · נשים '+ww:' · '+gHeads(g)+' נפשות')+(g.rsvp==='מתלבט'?' · מתלבטים':'');
       var E=eff(g),unset=isUnset(g);if(E.auto)info+=' · זוהה אוטומטית לפי שם המשפחה';
-      var cs=selectIn(E.cat,[''].concat(cats),function(x){var o={cat:x};if(x!=='משפחה')o.fam='';upd('guests',g.id,o);g.cat=x;render();},'סיווג');
+      var cs=selK(E.cat,[''].concat(cats),function(x){var o={cat:x};if(x!=='משפחה')o.fam='';upd('guests',g.id,o);g.cat=x;render();},'סיווג');
       var subs=g.side==='צד חתן'?FAM_SUBS.slice(2).concat(FAM_SUBS.slice(0,2)):FAM_SUBS;
-      var fs=E.cat==='משפחה'?selectIn(E.fam,[''].concat(subs),function(x){upd('guests',g.id,{cat:'משפחה',fam:x});g.cat='משפחה';g.fam=x;render();},'איזו משפחה'):null;
+      var fs=E.cat==='משפחה'?selK(E.fam,[''].concat(subs),function(x){upd('guests',g.id,{cat:'משפחה',fam:x});g.cat='משפחה';g.fam=x;render();},'איזו משפחה'):null;
       (unset?L0:L1).push(el('div',{class:'cls'+(unset?' unset':'')},[el('div',{class:'nm'},[g.name||'ללא שם',el('small',{text:info})]),cs,fs]));
     });
     var acc=function(k,title,rows,cnt){S.tacc=S.tacc||{};var d=el('details',{class:'acc'},[el('summary',{},[title,el('span',{class:'gcnt',text:cnt||String(rows.length)})])].concat(rows.length?rows:[el('p',{class:'empty',text:'אין כרגע'})]));if(S.tacc[k])d.open=true;d.addEventListener('toggle',function(){S.tacc[k]=d.open;});return d;};
@@ -1196,17 +1210,17 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
     var T=buildTables(G),sumN=function(a){return a.reduce(function(s,t){return s+t.n;},0);};
     var mx=Math.max.apply(null,[1].concat(T.men.map(function(t){return t.n;}),T.women.map(function(t){return t.n;})));
     var tbl=function(t,sideName,idx){var d=Math.round(64+56*Math.sqrt(t.n/mx)),id=sideName+':'+t.key,on=S.tsel===id;
-      return el('button',{class:'tbl'+(on?' on':''),type:'button',style:'width:'+d+'px;height:'+d+'px;background:'+keyCol(t.key),'aria-label':'שולחן '+idx+': '+t.key+', '+t.n+' מקומות','aria-pressed':String(on),title:t.key,onclick:function(){S.tsel=on?null:id;render();}},[el('b',{text:String(t.n)}),el('span',{text:t.key.replace('משפחת הכלה – ','').replace('משפחת החתן – ','')})]);};
+      return el('button',{class:'tbl'+(on?' on':''),type:'button',style:'width:'+d+'px;height:'+d+'px;background:'+keyCol(t.key),'aria-label':'שולחן '+idx+': '+CL(t.key)+', '+t.n+' מקומות','aria-pressed':String(on),title:CL(t.key),onclick:function(){S.tsel=on?null:id;render();}},[el('b',{text:String(t.n)}),el('span',{text:TL(t.key)})]);};
     var half=function(name,arr,start){return el('div',{class:'half'},[el('h3',{},[name,el('small',{text:sumN(arr)+' מקומות · '+arr.length+' שולחנות'})]),
       arr.length?el('div',{class:'tbls'},arr.map(function(t,i){return tbl(t,name,start+i);})):el('p',{class:'empty',style:'text-align:center',text:'עדיין אין'})]);};
     var hall=el('div',{class:'hall',role:'group','aria-label':'מפת האולם'},[el('div',{class:'stagebox',text:'במה / שולחן חתן'}),half('גברים',T.men,1),el('div',{class:'mech','aria-hidden':'true'}),half('נשים',T.women,T.men.length+1)]);
     var det=null;
     if(S.tsel){var parts=S.tsel.split(':'),side=parts[0],key=parts.slice(1).join(':'),arr=side==='גברים'?T.men:T.women,t=arr.filter(function(x){return x.key===key;})[0];
-      if(t)det=el('div',{class:'tdet'},[el('h3',{text:key+' · '+side+' · '+t.n+' מקומות'}),el('ul',{},t.list.map(function(p){return el('li',{text:(p[0].name||'ללא שם')+(p[1]>1?' ('+p[1]+')':'')});}))]);else S.tsel=null;}
+      if(t)det=el('div',{class:'tdet'},[el('h3',{text:CL(key)+' · '+side+' · '+t.n+' מקומות'}),el('ul',{},t.list.map(function(p){return el('li',{text:(p[0].name||'ללא שם')+(p[1]>1?' ('+p[1]+')':'')});}))]);else S.tsel=null;}
     var keysUsed=[];T.men.concat(T.women).forEach(function(t){if(keysUsed.indexOf(t.key)<0)keysUsed.push(t.key);});
-    var legend=el('div',{class:'tlegend'},keysUsed.map(function(k){return el('span',{},[el('i',{style:'background:'+keyCol(k)}),k]);}));
+    var legend=el('div',{class:'tlegend'},keysUsed.map(function(k){return el('span',{},[el('i',{style:'background:'+keyCol(k)}),CL(k)]);}));
     var unk=T.unk.length?el('div',{class:'tdet',style:'background:#FFFBEA'},[el('h3',{text:'לא צוין כמה גברים וכמה נשים ('+sumN(T.unk)+' נפשות)'}),el('p',{class:'psub',style:'margin:0 0 6px',text:'הם לא נכנסו למפה. אפשר לעדכן אצלם גברים/נשים בעמוד המוזמנים.'}),
-      el('ul',{},[].concat.apply([],T.unk.map(function(t){return t.list.map(function(p){return el('li',{text:(p[0].name||'ללא שם')+' · '+p[1]+' · '+t.key});});})))]):null;
+      el('ul',{},[].concat.apply([],T.unk.map(function(t){return t.list.map(function(p){return el('li',{text:(p[0].name||'ללא שם')+' · '+p[1]+' · '+CL(t.key)});});})))]):null;
     v.appendChild(panel('חלוקה לשולחנות','כל קבוצה מקבלת שולחן בגודל של מי שנרשם. אחר כך מחלקים לפי גודל השולחנות האמיתי.',
       el('button',{class:'chip',type:'button','aria-pressed':String(!!S.tmaybe),style:S.tmaybe?'background:var(--ink);color:#fff':'',text:'לכלול מתלבטים',onclick:function(){S.tmaybe=!S.tmaybe;render();}}),
       [acc('t','מפת האולם',[hall,legend,det,unk].filter(Boolean),T.men.length+T.women.length+' שולחנות')]));
