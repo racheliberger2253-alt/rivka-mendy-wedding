@@ -1204,14 +1204,17 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
       var mm=num(g.rsvpMen),ww=num(g.rsvpWomen);
       var info=(g.side||'')+(mm||ww?' · גברים '+mm+' · נשים '+ww:' · '+gHeads(g)+' נפשות')+(g.rsvp==='מתלבט'?' · מתלבטים':'');
       var E=eff(g),unset=isUnset(g);if(E.auto)info+=' · זוהה אוטומטית לפי שם המשפחה';
-      var cs=selK(E.cat,[''].concat(cats),function(x){var o={cat:x};if(x!=='משפחה')o.fam='';upd('guests',g.id,o);g.cat=x;render();},'סיווג');
       var subs=g.side==='צד חתן'?FAM_SUBS.slice(2).concat(FAM_SUBS.slice(0,2)):FAM_SUBS;
-      var fs=E.cat==='משפחה'?selK(E.fam,[''].concat(subs),function(x){upd('guests',g.id,{cat:'משפחה',fam:x});g.cat='משפחה';g.fam=x;render();},'איזו משפחה'):null;
+      var cur=E.cat==='משפחה'?(E.fam?'f:'+E.fam:''):(E.cat?'c:'+E.cat:'');
+      var cs=el('select',{class:'in','aria-label':'סיווג',disabled:!S.canWrite,style:'min-width:200px'});
+      [['','סיווג?']].concat(subs.map(function(f){return ['f:'+f,CL(f)];}),cats.filter(function(c){return c!=='משפחה';}).map(function(c){return ['c:'+c,CL(c)];})).forEach(function(o){var op=el('option',{value:o[0],text:o[1]});if(o[0]===cur)op.selected=true;cs.appendChild(op);});
+      cs.addEventListener('change',function(){var x=cs.value,o=!x?{cat:'',fam:''}:x[0]==='f'?{cat:'משפחה',fam:x.slice(2)}:{cat:x.slice(2),fam:''};upd('guests',g.id,o);g.cat=o.cat;g.fam=o.fam;render();});
+      var fs=null;
       (unset?L0:L1).push(el('div',{class:'cls'+(unset?' unset':'')},[el('div',{class:'nm'},[g.name||'ללא שם',el('small',{text:info})]),cs,fs]));
     });
     var acc=function(k,title,rows,cnt){S.tacc=S.tacc||{};var d=el('details',{class:'acc'},[el('summary',{},[title,el('span',{class:'gcnt',text:cnt||String(rows.length)})])].concat(rows.length?rows:[el('p',{class:'empty',text:'אין כרגע'})]));if(S.tacc[k])d.open=true;d.addEventListener('toggle',function(){S.tacc[k]=d.open;});return d;};
     if(G.length){list.appendChild(acc('u','לא מסווגים',L0));list.appendChild(acc('c','מסווגים',L1));}
-    var clsPanel=(panel('סיווג מי שאישר הגעה','משפחה, חברים, חברים משמחים או קהילה. במשפחה בוחרים גם צד.',null,
+    var clsPanel=(panel('סיווג מי שאישר הגעה','לכל אחד בוחרים סיווג אחד. במשפחה בוחרים ישר את הצד.',null,
       [bar,el('div',{style:'font-size:14px;color:var(--muted)',text:'סווגו '+done+' מתוך '+G.length+(autoN?' ('+autoN+' זוהו אוטומטית לפי שם המשפחה)':'')}),el('div',{class:'prog2'},[el('i',{style:'width:'+(G.length?Math.round(done*100/G.length):0)+'%'})]),list]));
     // tables + hall map
     var T=buildTables(G),sumN=function(a){return a.reduce(function(s,t){return s+t.n;},0);};
