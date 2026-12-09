@@ -445,10 +445,10 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
 .hall .mech{background:repeating-linear-gradient(180deg,var(--ink) 0 10px,transparent 10px 16px);width:4px;justify-self:center}
 .hall .stagebox{grid-column:1/-1;text-align:center;padding:8px;background:var(--ink);color:#fff;font-weight:700;font-size:14px}
 .tbls{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
-.tbl{border-radius:50%;border:2px solid var(--ink);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;cursor:pointer;line-height:1.15;flex:none;font:inherit;color:var(--ink)}
-.tbl b{font-size:20px}
-.tbl span{font-size:11px;font-weight:600;max-width:92%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.tbl.on{outline:3px solid var(--ink);outline-offset:3px}
+.stbl{border-radius:50%;border:2px solid var(--ink);background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;cursor:pointer;line-height:1.15;flex:none;font:inherit;color:var(--ink)}
+.stbl b{font-size:20px}
+.stbl span{font-size:11px;font-weight:600;max-width:92%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.stbl.on{outline:3px solid var(--ink);outline-offset:3px}
 .tdet{margin-top:14px;padding:14px;border-radius:16px;background:var(--tile)}
 .tdet h3{margin:0 0 6px;font-size:16px}
 .tdet ul{margin:0;padding-inline-start:18px}
@@ -1217,7 +1217,7 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
     var T=buildTables(G),sumN=function(a){return a.reduce(function(s,t){return s+t.n;},0);};
     var mx=Math.max.apply(null,[1].concat(T.men.map(function(t){return t.n;}),T.women.map(function(t){return t.n;})));
     var tbl=function(t,sideName,idx){var d=Math.round(64+56*Math.sqrt(t.n/mx)),id=sideName+':'+t.key,on=S.tsel===id;
-      return el('button',{class:'tbl'+(on?' on':''),type:'button',style:'width:'+d+'px;height:'+d+'px;background:'+keyCol(t.key),'aria-label':'שולחן '+idx+': '+CL(t.key)+', '+t.n+' מקומות','aria-pressed':String(on),title:CL(t.key),onclick:function(){S.tsel=on?null:id;render();}},[el('b',{text:String(t.n)}),el('span',{text:TL(t.key)})]);};
+      return el('button',{class:'stbl'+(on?' on':''),type:'button',style:'width:'+d+'px;height:'+d+'px;background:'+keyCol(t.key),'aria-label':'שולחן '+idx+': '+CL(t.key)+', '+t.n+' מקומות','aria-pressed':String(on),title:CL(t.key),onclick:function(){S.tsel=on?null:id;render();}},[el('b',{text:String(t.n)}),el('span',{text:TL(t.key)})]);};
     var half=function(name,arr,start){return el('div',{class:'half'},[el('h3',{},[name,el('small',{text:sumN(arr)+' מקומות · '+arr.length+' שולחנות'})]),
       arr.length?el('div',{class:'tbls'},arr.map(function(t,i){return tbl(t,name,start+i);})):el('p',{class:'empty',style:'text-align:center',text:'עדיין אין'})]);};
     var hall=el('div',{class:'hall',role:'group','aria-label':'מפת האולם'},[el('div',{class:'stagebox',text:'במה / שולחן חתן'}),half('גברים',T.men,1),el('div',{class:'mech','aria-hidden':'true'}),half('נשים',T.women,T.men.length+1)]);
