@@ -1153,7 +1153,7 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
 
 
   /* ---------- TABLES / SEATING ---------- */
-  var BASE_CATS=['משפחה','חברים','חברים משמחים','מכרים','קהילה'];
+  var BASE_CATS=['משפחה','חברים','חברים משמחים','קהילה'];
   var FAM_SUBS=['משפחת הכלה – ארביב','משפחת הכלה – ברגר','משפחת החתן – סודרי','משפחת החתן – נמירובסקי'];
   var CAT_COL=['#AEDCF2','#F6D6A8','#CFE8C6','#E8CDEB','#F5C2C2','#D8D3F2','#F2E6A8','#C8E3E0'];
   function CL(k){var m=S.settings.catLabels||{};return m[k]||k;}
@@ -1162,7 +1162,7 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
   function allCats(){return BASE_CATS.concat((S.settings.gcats||[]).filter(function(c){return BASE_CATS.indexOf(c)<0;}));}
   var FAM_RX=[[/(^|[\s\-־'"])ארביב/,'משפחת הכלה – ארביב'],[/(^|[\s\-־'"])ברגר($|[\s\-־'",.])/,'משפחת הכלה – ברגר'],[/(^|[\s\-־'"])סודרי/,'משפחת החתן – סודרי'],[/(^|[\s\-־'"])נמיר[וא]?[בס]/,'משפחת החתן – נמירובסקי']];
   function autoFam(n){n=String(n||'');for(var i=0;i<FAM_RX.length;i++)if(FAM_RX[i][0].test(n))return FAM_RX[i][1];return '';}
-  function eff(g){if(g.cat)return {cat:g.cat,fam:g.fam||''};var f=autoFam(g.name);return f?{cat:'משפחה',fam:f,auto:true}:{cat:'',fam:''};}
+  function eff(g){if(g.cat&&allCats().indexOf(g.cat)>=0)return {cat:g.cat,fam:g.fam||''};var f=autoFam(g.name);return f?{cat:'משפחה',fam:f,auto:true}:{cat:'',fam:''};}
   function isUnset(g){var e=eff(g);return !e.cat||(e.cat==='משפחה'&&!e.fam);}
   function gKey(g){var e=eff(g);if(!e.cat)return 'ללא סיווג';if(e.cat==='משפחה')return e.fam||'משפחה (בלי צד)';return e.cat;}
   function keyCol(k){var keys=FAM_SUBS.concat(['משפחה (בלי צד)']).concat(allCats().filter(function(c){return c!=='משפחה';}));var i=keys.indexOf(k);return i<0?'#E3E1DA':CAT_COL[i%CAT_COL.length];}
@@ -1212,7 +1212,7 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
     });
     var acc=function(k,title,rows,cnt){S.tacc=S.tacc||{};var d=el('details',{class:'acc'},[el('summary',{},[title,el('span',{class:'gcnt',text:cnt||String(rows.length)})])].concat(rows.length?rows:[el('p',{class:'empty',text:'אין כרגע'})]));if(S.tacc[k])d.open=true;d.addEventListener('toggle',function(){S.tacc[k]=d.open;});return d;};
     if(G.length){list.appendChild(acc('u','לא מסווגים',L0));list.appendChild(acc('c','מסווגים',L1));}
-    var clsPanel=(panel('סיווג מי שאישר הגעה','משפחה, חברים, מכרים או קהילה. במשפחה בוחרים גם צד.',null,
+    var clsPanel=(panel('סיווג מי שאישר הגעה','משפחה, חברים, חברים משמחים או קהילה. במשפחה בוחרים גם צד.',null,
       [bar,el('div',{style:'font-size:14px;color:var(--muted)',text:'סווגו '+done+' מתוך '+G.length+(autoN?' ('+autoN+' זוהו אוטומטית לפי שם המשפחה)':'')}),el('div',{class:'prog2'},[el('i',{style:'width:'+(G.length?Math.round(done*100/G.length):0)+'%'})]),list]));
     // tables + hall map
     var T=buildTables(G),sumN=function(a){return a.reduce(function(s,t){return s+t.n;},0);};
