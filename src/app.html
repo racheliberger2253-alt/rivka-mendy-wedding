@@ -421,6 +421,12 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
 .cls.unset select:first-of-type{border-color:#C9A227;background:#FFFBEA}
 .catbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .catbar .chip{cursor:default}
+.acc{border-top:1px solid var(--line)}
+.acc summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 4px;font-weight:700;font-size:16px}
+.acc summary::-webkit-details-marker{display:none}
+.acc summary::after{content:'';margin-inline-start:auto;width:9px;height:9px;border-inline-start:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(-45deg);transition:transform .2s}
+.acc[open] summary::after{transform:rotate(135deg)}
+.acc .gcnt{font-size:13px;background:var(--tile);border-radius:999px;padding:2px 9px;font-weight:600}
 .prog2{height:8px;border-radius:4px;background:var(--tile);overflow:hidden;margin:4px 0 14px}
 .prog2 i{display:block;height:100%;background:var(--yellow)}
 .hall{display:grid;grid-template-columns:1fr 14px 1fr;gap:0;border:2px solid var(--ink);border-radius:20px;overflow:hidden;background:#FBFBF9}
@@ -1170,9 +1176,8 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
     var bar=el('div',{class:'catbar'},cats.map(function(c){var custom=BASE_CATS.indexOf(c)<0;
       return el('span',{class:'chip'},[c,custom&&S.canWrite?el('button',{class:'del',type:'button',style:'min-height:26px;min-width:26px;padding:0 4px','aria-label':'הסרת הקטגוריה '+c,text:'×',onclick:function(){saveSettings({gcats:(S.settings.gcats||[]).filter(function(x){return x!==c;})});render();}}):null]);})
       .concat([catIn,el('button',{class:'btn light',type:'button',text:'+ קטגוריה',onclick:addCat,disabled:!S.canWrite})]));
-    var list=el('div');
+    var list=el('div'),L0=[],L1=[];
     var shown=G.slice().sort(function(a,b){var ua=isUnset(a),ub=isUnset(b);return (ub-ua)||String(a.name||'').localeCompare(String(b.name||''),'he');});
-    if(S.tonly)shown=shown.filter(isUnset);
     if(!G.length)list.appendChild(el('p',{class:'empty',text:'עדיין אין מי שאישר הגעה. ברגע שמוזמנים יאשרו, הם יופיעו כאן לסיווג.'}));
     shown.forEach(function(g){
       var mm=num(g.rsvpMen),ww=num(g.rsvpWomen);
@@ -1181,10 +1186,11 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
       var cs=selectIn(E.cat,[''].concat(cats),function(x){var o={cat:x};if(x!=='משפחה')o.fam='';upd('guests',g.id,o);g.cat=x;render();},'סיווג');
       var subs=g.side==='צד חתן'?FAM_SUBS.slice(2).concat(FAM_SUBS.slice(0,2)):FAM_SUBS;
       var fs=E.cat==='משפחה'?selectIn(E.fam,[''].concat(subs),function(x){upd('guests',g.id,{cat:'משפחה',fam:x});g.cat='משפחה';g.fam=x;render();},'איזו משפחה'):null;
-      list.appendChild(el('div',{class:'cls'+(unset?' unset':'')},[el('div',{class:'nm'},[g.name||'ללא שם',el('small',{text:info})]),cs,fs]));
+      (unset?L0:L1).push(el('div',{class:'cls'+(unset?' unset':'')},[el('div',{class:'nm'},[g.name||'ללא שם',el('small',{text:info})]),cs,fs]));
     });
-    v.appendChild(panel('סיווג מי שאישר הגעה','משפחה, חברים, מכרים או קהילה. במשפחה בוחרים גם צד.',
-      el('button',{class:'chip',type:'button','aria-pressed':String(!!S.tonly),style:S.tonly?'background:var(--ink);color:#fff':'',text:'רק מי שלא סווג',onclick:function(){S.tonly=!S.tonly;render();}}),
+    var acc=function(k,title,rows){S.tacc=S.tacc||{};var d=el('details',{class:'acc'},[el('summary',{},[title,el('span',{class:'gcnt',text:String(rows.length)})])].concat(rows.length?rows:[el('p',{class:'empty',text:'אין כרגע'})]));if(S.tacc[k])d.open=true;d.addEventListener('toggle',function(){S.tacc[k]=d.open;});return d;};
+    if(G.length){list.appendChild(acc('u','לא מסווגים',L0));list.appendChild(acc('c','מסווגים',L1));}
+    var clsPanel=(panel('סיווג מי שאישר הגעה','משפחה, חברים, מכרים או קהילה. במשפחה בוחרים גם צד.',null,
       [bar,el('div',{style:'font-size:14px;color:var(--muted)',text:'סווגו '+done+' מתוך '+G.length+(autoN?' ('+autoN+' זוהו אוטומטית לפי שם המשפחה)':'')}),el('div',{class:'prog2'},[el('i',{style:'width:'+(G.length?Math.round(done*100/G.length):0)+'%'})]),list]));
     // tables + hall map
     var T=buildTables(G),sumN=function(a){return a.reduce(function(s,t){return s+t.n;},0);};
@@ -1204,6 +1210,7 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
     v.appendChild(panel('חלוקה לשולחנות','כל קבוצה מקבלת שולחן בגודל של מי שנרשם. אחר כך מחלקים לפי גודל השולחנות האמיתי.',
       el('button',{class:'chip',type:'button','aria-pressed':String(!!S.tmaybe),style:S.tmaybe?'background:var(--ink);color:#fff':'',text:'לכלול מתלבטים',onclick:function(){S.tmaybe=!S.tmaybe;render();}}),
       [hall,legend,det,unk]));
+    v.appendChild(clsPanel);
   }
   /* ---------- SETTINGS ---------- */
   function renderSettings(v){
