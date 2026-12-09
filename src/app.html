@@ -1188,7 +1188,7 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
       var fs=E.cat==='משפחה'?selectIn(E.fam,[''].concat(subs),function(x){upd('guests',g.id,{cat:'משפחה',fam:x});g.cat='משפחה';g.fam=x;render();},'איזו משפחה'):null;
       (unset?L0:L1).push(el('div',{class:'cls'+(unset?' unset':'')},[el('div',{class:'nm'},[g.name||'ללא שם',el('small',{text:info})]),cs,fs]));
     });
-    var acc=function(k,title,rows){S.tacc=S.tacc||{};var d=el('details',{class:'acc'},[el('summary',{},[title,el('span',{class:'gcnt',text:String(rows.length)})])].concat(rows.length?rows:[el('p',{class:'empty',text:'אין כרגע'})]));if(S.tacc[k])d.open=true;d.addEventListener('toggle',function(){S.tacc[k]=d.open;});return d;};
+    var acc=function(k,title,rows,cnt){S.tacc=S.tacc||{};var d=el('details',{class:'acc'},[el('summary',{},[title,el('span',{class:'gcnt',text:cnt||String(rows.length)})])].concat(rows.length?rows:[el('p',{class:'empty',text:'אין כרגע'})]));if(S.tacc[k])d.open=true;d.addEventListener('toggle',function(){S.tacc[k]=d.open;});return d;};
     if(G.length){list.appendChild(acc('u','לא מסווגים',L0));list.appendChild(acc('c','מסווגים',L1));}
     var clsPanel=(panel('סיווג מי שאישר הגעה','משפחה, חברים, מכרים או קהילה. במשפחה בוחרים גם צד.',null,
       [bar,el('div',{style:'font-size:14px;color:var(--muted)',text:'סווגו '+done+' מתוך '+G.length+(autoN?' ('+autoN+' זוהו אוטומטית לפי שם המשפחה)':'')}),el('div',{class:'prog2'},[el('i',{style:'width:'+(G.length?Math.round(done*100/G.length):0)+'%'})]),list]));
@@ -1209,7 +1209,7 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
       el('ul',{},[].concat.apply([],T.unk.map(function(t){return t.list.map(function(p){return el('li',{text:(p[0].name||'ללא שם')+' · '+p[1]+' · '+t.key});});})))]):null;
     v.appendChild(panel('חלוקה לשולחנות','כל קבוצה מקבלת שולחן בגודל של מי שנרשם. אחר כך מחלקים לפי גודל השולחנות האמיתי.',
       el('button',{class:'chip',type:'button','aria-pressed':String(!!S.tmaybe),style:S.tmaybe?'background:var(--ink);color:#fff':'',text:'לכלול מתלבטים',onclick:function(){S.tmaybe=!S.tmaybe;render();}}),
-      [hall,legend,det,unk]));
+      [acc('t','מפת האולם',[hall,legend,det,unk].filter(Boolean),T.men.length+T.women.length+' שולחנות')]));
     v.appendChild(clsPanel);
   }
   /* ---------- SETTINGS ---------- */
