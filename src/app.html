@@ -450,6 +450,7 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
 .stbl span{font-size:11px;font-weight:600;max-width:92%;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .stbl.on{outline:3px solid var(--ink);outline-offset:3px}
 .tdet{margin-top:14px;padding:14px;border-radius:16px;background:var(--tile)}
+.tsides{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px}.tsides span{background:#fff;border-radius:999px;padding:4px 12px;font-size:14px}.tsides b{font-weight:700}
 .tdet h3{margin:0 0 6px;font-size:16px}
 .tdet ul{margin:0;padding-inline-start:18px}
 .tlegend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:12px 2px 0;font-size:13px;color:var(--muted)}
@@ -1226,7 +1227,7 @@ select.stsel{font-size:14px;border-radius:999px;padding:5px 12px;border:0;font-w
     var hall=el('div',{class:'hall',role:'group','aria-label':'מפת האולם'},[el('div',{class:'stagebox',text:'במה / שולחן חתן'}),half('גברים',T.men,1),el('div',{class:'mech','aria-hidden':'true'}),half('נשים',T.women,T.men.length+1)]);
     var det=null;
     if(S.tsel){var parts=S.tsel.split(':'),side=parts[0],key=parts.slice(1).join(':'),arr=side==='גברים'?T.men:T.women,t=arr.filter(function(x){return x.key===key;})[0];
-      if(t)det=el('div',{class:'tdet'},[el('h3',{text:CL(key)+' · '+side+' · '+t.n+' מקומות'}),el('ul',{},t.list.map(function(p){return el('li',{text:(p[0].name||'ללא שם')+(p[1]>1?' ('+p[1]+')':'')});}))]);else S.tsel=null;}
+      if(t){var sb=0,sg=0,so=0;t.list.forEach(function(p){var sd=p[0].side;if(sd==='צד כלה')sb+=p[1];else if(sd==='צד חתן')sg+=p[1];else so+=p[1];});det=el('div',{class:'tdet'},[el('h3',{text:CL(key)+' · '+side+' · '+t.n+' מקומות'}),el('div',{class:'tsides'},[el('span',{},[el('b',{text:String(sb)}),' מצד הכלה']),el('span',{},[el('b',{text:String(sg)}),' מצד החתן']),so?el('span',{},[el('b',{text:String(so)}),' בלי צד']):null]),el('ul',{},t.list.map(function(p){return el('li',{text:(p[0].name||'ללא שם')+(p[1]>1?' ('+p[1]+')':'')});}))]);}else S.tsel=null;}
     var keysUsed=[];T.men.concat(T.women).forEach(function(t){if(keysUsed.indexOf(t.key)<0)keysUsed.push(t.key);});
     var legend=el('div',{class:'tlegend'},keysUsed.map(function(k){return el('span',{},[el('i',{style:'background:'+keyCol(k)}),CL(k)]);}));
     var unk=T.unk.length?el('div',{class:'tdet',style:'background:#FFFBEA'},[el('h3',{text:'לא צוין כמה גברים וכמה נשים ('+sumN(T.unk)+' נפשות)'}),el('p',{class:'psub',style:'margin:0 0 6px',text:'הם לא נכנסו למפה. אפשר לעדכן אצלם גברים/נשים בעמוד המוזמנים.'}),
